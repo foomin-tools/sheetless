@@ -6,7 +6,7 @@
 
 制作：**foomin** ／ v0.1.0-beta.10 ／ 動作確認環境：Windows・Google Chrome
 
-**[ブラウザでシートレスを開く](https://ifumiyafumiya-sketch.github.io/sheetless/)**　｜　[初回β版のダウンロード・更新履歴](https://github.com/ifumiyafumiya-sketch/sheetless/releases/tag/v0.1.0-beta.10)
+**[ブラウザでシートレスを開く](https://foomin-tools.github.io/sheetless/)**　｜　[初回β版のダウンロード・更新履歴](https://github.com/foomin-tools/sheetless/releases/tag/v0.1.0-beta.10)
 
 ## まずはサンプルで試す
 
