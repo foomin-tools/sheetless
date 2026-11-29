@@ -6,9 +6,11 @@
 
 制作：**foomin** ／ v0.1.0-beta.10 ／ 動作確認環境：Windows・Google Chrome
 
+**[ブラウザでシートレスを開く](https://ifumiyafumiya-sketch.github.io/sheetless/)**　｜　[初回β版のダウンロード・更新履歴](https://github.com/ifumiyafumiya-sketch/sheetless/releases/tag/v0.1.0-beta.10)
+
 ## まずはサンプルで試す
 
-1. [配布用の index.html](./index.html) を開き、GitHubの「Download raw file」でPCに保存して、Chromeで開きます。
+1. 上の「ブラウザでシートレスを開く」を選びます。オフラインで使うときは、リリースページのZIPを展開し、フォルダー内の `index.html` をChromeで開きます。
 2. 「サンプルで試す」から「12コマのシートを開く」を選びます。手元に制作ファイルがなくても試せます。
 3. 「JPEGプレビュー」を開き、原画・動画の番号やカット終わりの太いグレー線を確認します。「JPEGを保存」で、画面に表示した用紙を書き出します。
 
