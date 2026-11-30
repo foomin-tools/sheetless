@@ -25,16 +25,24 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #start h2{margin-bottom:5px}.pickers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 .pickers label{background:var(--tint);border-color:#83b5aa;color:#085c52;padding:14px 10px}.pickers label:hover{background:#d6ece4}
 .file-button[data-dragging="true"]{outline:3px dashed var(--accent);outline-offset:2px;background:#d6ece4}
-.pickers small{display:block;font-size:.84rem;font-weight:400}
+#import-help{margin-top:16px}
+#import-help p{margin-top:8px}
 #other-start{margin-top:18px}details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:600}
 #other-start details:first-child{border:0}#other-start .file-button{font-weight:400}
 #status:not(:empty),#psd-status:not(:empty){margin:12px 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);overflow-wrap:anywhere}
 #status.bad{border-color:#ac342f;background:#fff0ed;color:#8f241f}
-#source-files{margin:0 0 8px;padding-left:12px;border-left:4px solid var(--accent)}
+#source-files{margin:0 0 10px;padding-left:12px;border-left:4px solid var(--accent)}
 #source-files div{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
 #source-files dt{color:var(--muted);font-size:.86rem}
 #source-files dd{margin:0;font-size:clamp(1.15rem,2.5vw,1.6rem);font-weight:700;line-height:1.35;min-width:0;overflow-wrap:anywhere}
-#workspace{margin-top:18px}.sheet-actions{margin:12px 0 18px}.save-group{padding:12px 0 4px;margin-bottom:14px}.save-group button{font-size:.91rem}
+#workspace{margin-top:18px}
+.sheet-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:center;padding:12px 0 18px;border-bottom:1px solid var(--line);margin-bottom:8px}
+#sheet-info{font-size:1.2rem;overflow-wrap:anywhere}
+.sheet-tools{display:grid;justify-items:end;gap:10px;min-width:0}
+#timeline-switch{display:flex;align-items:center;gap:9px;max-width:100%}
+#selected-timeline{min-width:0;max-width:min(17em,48vw)}
+@media(max-width:760px){.sheet-summary{grid-template-columns:minmax(0,1fr)}.sheet-tools{justify-items:start}}
+.save-group{padding:12px 0 4px;margin-bottom:14px}.save-group button{font-size:.91rem}
 #paper-grid{display:flex;gap:12px;overflow:auto;max-height:62vh;align-items:flex-start;margin-top:8px}
 table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}td:last-child{overflow-wrap:anywhere}
 .paper-block{flex:1 0 540px;width:max-content}.paper-block caption{text-align:left;font-variant-numeric:tabular-nums;color:var(--muted);padding:5px 0}
@@ -55,21 +63,27 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 @media(max-width:540px){header{padding:12px 0}.panel{padding:14px}.pickers{grid-template-columns:1fr}.sheet-actions{align-items:stretch}.sheet-actions button{flex-grow:1}}
 #export-preview{margin-top:18px}.preview-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.preview-fields input{display:block;width:100%}
 #preview-paper{width:100%;height:auto;display:block;max-width:1100px;margin:16px auto 0}.preview-fields label{font-size:.9rem}
+#timeline-picker{max-width:min(34rem,90vw);border:1px solid #aaa;border-radius:10px;padding:1.2rem;color:inherit}
+#timeline-picker::backdrop{background:#0006}
+#timeline-options{display:grid;gap:.4rem;margin:1rem 0;max-height:45vh;overflow:auto}
+#timeline-options label{display:flex;gap:.6rem;align-items:center;padding:.5rem;overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>
-<header><div><div class="bar"><h1>シートレス</h1><span class="quiet" id="app-version">v0.1.0-beta.14</span></div><p class="quiet">タイムシートの指示を、コマ位置そのままに。</p></div><button id="switch-cut" hidden>別のカットを開く</button></header>
+<header><div><div class="bar"><h1>シートレス</h1><span class="quiet" id="app-version">v0.1.0-beta.15</span></div><p class="quiet">タイムシートの指示を、コマ位置そのままに。</p></div><button id="switch-cut" hidden>別のカットを開く</button></header>
 <p id="status" role="status"></p>
 <div id="start">
 <section class="panel" aria-labelledby="start-title">
-<h2 id="start-title" tabindex="-1">XDTS・CLIP・TVPaintからシートを開く</h2>
-<p id="start-hint" class="muted">読みたいファイルの工程を選んでください。</p>
-<p class="muted">TVPaint 11（.tvpp）は24fps・1クリップのレイヤーとセル指定を読み込みます。名前のない作画セルには仮番号が付きます。台詞メモ・カメラ軌道・マークイン／アウトを含むクリップは未対応です。</p>
-<p class="muted">CLIP直接読み込み（試作）は、24fpsで1コマ目から始まる単一タイムラインのセル指定に対応します。保存時に表示されているアニメーションフォルダーだけをシートに載せます。親フォルダーが非表示の場合も除外します。非表示の2Dカメラと欄外の文字ラベルは読み込み結果に表示します。台詞や表示中のカメラを含む場合はXDTSを選んでください。</p>
+<h2 id="start-title" tabindex="-1">シートを開く</h2>
+<p id="start-hint" class="muted">XDTS・CLIP・TVPPをボタンにドロップするか、クリックして選択。</p>
 <div class="pickers">
-<label class="file-button" id="drop-file-action">原画として開く<small>XDTS・CLIP・TVPPをドロップ、またはクリック</small><input id="file-action" type="file" accept=".xdts,.clip,.tvpp"></label>
-<label class="file-button" id="drop-file-cell">動画として開く<small>XDTS・CLIP・TVPPをドロップ、またはクリック</small><input id="file-cell" type="file" accept=".xdts,.clip,.tvpp"></label>
+<label class="file-button" id="drop-file-action">原画として開く<input id="file-action" type="file" accept=".xdts,.clip,.tvpp"></label>
+<label class="file-button" id="drop-file-cell">動画として開く<input id="file-cell" type="file" accept=".xdts,.clip,.tvpp"></label>
 </div>
+<details id="import-help"><summary>対応形式と読み込み条件</summary>
+<p><strong>CLIP（試作）</strong>　24fps・1コマ目開始。表示中のアニメーションフォルダーを読み込みます。タイムラインが複数あれば選べます。台詞やカメラ指示を載せるときはXDTSを使ってください。</p>
+<p><strong>TVPaint 11（.tvpp）</strong>　24fps・1クリップ。表示中のレイヤーから選び、下のものから左に並べます。無名セルには仮番号を付けます。台詞メモ・カメラ軌道・マークイン／アウトのあるクリップは未対応です。</p>
+</details>
 <button class="controls" id="back-to-sheet" hidden>今のシートに戻る</button>
 </section>
 <div id="other-start" class="panel">
@@ -81,10 +95,23 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 <details><summary>保存した編集用JSONを開く</summary><label class="file-button controls" id="drop-project-file">編集用JSONをドロップ、またはクリック<input id="project-file" type="file" accept=".json"></label></details>
 </div></div>
 
+<dialog id="timeline-picker" aria-labelledby="timeline-title" aria-describedby="timeline-hint">
+<h2 id="timeline-title">タイムラインの選択</h2>
+<p id="timeline-hint"></p>
+<div id="timeline-options"></div>
+<div class="bar"><button id="timeline-open" class="primary">選んで開く</button><button id="timeline-cancel">キャンセル</button></div>
+</dialog>
 <div id="workspace" hidden>
-<dl id="source-files" aria-label="読み込んだファイル" hidden></dl>
-<h2 id="sheet-info" tabindex="-1"></h2>
-<div class="bar sheet-actions"><button id="add-stage">このカットに工程を追加</button><button class="primary" id="psd-page">PSDプレビュー</button><button id="jpeg-page">JPEGプレビュー</button></div>
+<div class="sheet-summary">
+  <div>
+    <dl id="source-files" aria-label="読み込んだファイル" hidden></dl>
+    <h2 id="sheet-info" tabindex="-1"></h2>
+  </div>
+  <div class="sheet-tools">
+    <label id="timeline-switch" hidden>表示・保存するタイムライン <select id="selected-timeline"></select></label>
+    <div class="bar sheet-actions"><button id="add-stage">このカットに工程を追加</button><button class="primary" id="psd-page">PSDプレビュー</button><button id="jpeg-page">JPEGプレビュー</button></div>
+  </div>
+</div>
 <p class="quiet" id="print-column-guide"><strong>v2.3用紙の列数</strong>　原画・動画それぞれ7列までは通常幅、8〜14列は右端から必要なマスだけ半幅になります。どちらかが15列以上になると書き出しは停止します。用紙設定で「無地」を選んでください。</p>
 <div class="save-group"><details><summary>用紙・ページ設定（PSD／JPEG）</summary>
 <div class="bar controls"><label>用紙 <select id="psd-paper" aria-describedby="print-column-guide"><option value="v23">fmy v2.3</option><option value="plain">無地</option></select></label><span id="bulk-save" hidden><button id="psd-all">全ページのPSDプレビュー（ZIP）</button> <button id="jpeg-all">全ページのJPEGプレビュー（ZIP）</button></span></div>
@@ -93,13 +120,10 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 <p id="psd-status" role="status"></p>
 <section class="panel" aria-label="タイムシートの記入">
 <div class="split"><h3>タイムシート</h3><strong id="page-info"></strong></div>
-<label><input type="checkbox" id="short-cell-numbers"> 動画のセル番号を数字だけで表示（a0015 → 15）</label>
+<label><input type="checkbox" id="short-cell-numbers"> セル番号を整理（原画・動画）</label>
 <p class="quiet">マスを選び、セル番号や記号を入力して「反映」を押します。</p>
 <dl class="symbol-guide" id="sheet-symbols" aria-label="タイムシートの記号">
 <div><dt>×　カラコマ（空セル）</dt><dd>セルを表示しない区間の先頭に1つ入れます。次にセルを出すコマに、そのセル番号を入れます。</dd></div>
-<div><dt>縦線　動画の継続</dt><dd>同じ動画セルやカラコマが3コマ以上続くと、2コマ目から縦線でつなぎます。</dd></div>
-<div><dt>空欄・−　継続</dt><dd>空欄は新しい指示がないコマです。直前のセルやカラコマが続きます。継続を明記するには「−」を入れます。</dd></div>
-<div><dt>丸囲みのセル番号　原画</dt><dd>原画欄ではセル名全体を丸で囲みます。動画欄は丸を付けずに記載します。</dd></div>
 <div><dt>○　通常の中割り</dt><dd>原画欄の中割りを入れたいコマに記入します。○1つを中割り1枚として数えます。</dd></div>
 <div><dt>●　逆シート</dt><dd>原画欄で逆シートを指示するコマに記入します。通常の中割り枚数には含めません。</dd></div>
 </dl>
@@ -115,7 +139,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 
 <section id="export-preview" class="panel" hidden aria-labelledby="preview-heading">
 <h2 id="preview-heading" tabindex="-1">書き出しプレビュー</h2>
-<label><input type="checkbox" id="preview-short-cell-numbers"> 動画のセル番号を数字だけで表示（a0015 → 15）</label>
+<label><input type="checkbox" id="preview-short-cell-numbers"> セル番号を整理（原画・動画）</label>
 <p class="quiet">動画欄とPSD・JPEGに適用します。XDTSには元のセル名を保存します。</p>
 <div class="preview-fields">
 <label>作品名（作品コード）<input id="print-title"></label>
@@ -769,7 +793,33 @@ function clipTrackLabels(frames,labels,duration,cel,name,notes) {
   }
   frames.sort((a,b)=>a.frame-b.frame);
 }
-async function readClip(file,sql,options={}) {
+// Follow each timeline's own linked track list. Several timelines can share a bank
+// and use the same drawing layers with different mixer chunks and labels.
+function clipTimelineTracks(timelines,tracks,labels){
+  const trackKey=(bank,id)=>bank+"/"+id;
+  const lookup=new Map(tracks.map(tr=>[trackKey(tr.BankId,tr.MainId),tr]));
+  const owners=new Map();
+  clipCheck(lookup.size===tracks.length,"トラック番号が重複しています。");
+  const groups=timelines.map(t=>{
+    const group={tracks:[],labels:[]};
+    for(let id=t.FirstTrack;id;){
+      const key=trackKey(t.BankId,id),track=lookup.get(key);
+      clipCheck(track && !owners.has(key),"トラックの所属を確認できません。");
+      owners.set(key,group);
+      group.tracks.push(track);
+      id=track.TrackNextIndex;
+    }
+    return group;
+  });
+  clipCheck(owners.size===tracks.length,"所属を確認できないトラックがあります。");
+  for(const label of labels){
+    const group=owners.get(trackKey(label.BankId,label.TrackId));
+    clipCheck(group,"所属を確認できないラベルがあります。");
+    group.labels.push(label);
+  }
+  return groups;
+}
+async function readClipTimelines(file,sql,choose) {
   const header=await clipBytes(file,0,80), h=clipView(header);
   clipCheck(clipUtf8.decode(header.subarray(0,8))==="CSFCHUNK" && h.getBigUint64(8)===BigInt(file.size) &&
     h.getBigUint64(16)===24n && clipUtf8.decode(header.subarray(24,32))==="CHNKHead","CLIP STUDIO形式のファイルを選んでください。");
@@ -781,26 +831,45 @@ async function readClip(file,sql,options={}) {
     finally{s.free();}
   }
   try {
-    const timelines=rows("SELECT * FROM TimeLine");
-    clipCheck(timelines.length===1,"タイムラインを1本にしたファイルを選んでください。");
-    const t=timelines[0];
-    clipCheck(t.FrameRate===24 && t.StartFrame===0 && Number.isSafeInteger(t.EndFrame) && t.EndFrame>0,
-      "直接読み込みの対象は24fps・1コマ目開始のタイムラインです。");
+    const timelines=rows("SELECT * FROM TimeLine ORDER BY rowid");
+    clipCheck(timelines.length,"タイムラインがありません。");
+    const choices=timelines.map((t,i)=>({number:i+1,name:t.TimeLineName||"名称未設定",
+      duration:t.EndFrame-t.StartFrame,rate:t.FrameRate}));
+    let selected=[1];
+    if(timelines.length>1){
+      clipCheck(typeof choose==="function","読み込むタイムラインを選んでください。");
+      selected=await choose(choices);
+      if(!selected?.length)return [];
+      clipCheck(selected.every(n=>Number.isInteger(n)&&n>=1&&n<=choices.length)
+        && new Set(selected).size===selected.length,"タイムラインの選択が不正です。");
+    }
     const layers=rows("SELECT MainId,LayerName,LayerType,LayerFolder,LayerFirstChildIndex,LayerNextIndex,LayerUuid,LayerVisibility,AnimationFolder FROM Layer");
     const order=clipLayerOrder(layers);
     const tracks=rows("SELECT MainId,TrackNextIndex,BankId,TrackKind,hex(LayerUuidWithTrack) AS uuid,CAST(TrackActionMixer2 AS TEXT) AS mixer,TrackActionMixer2Size AS size FROM Track");
-    const byTrack=new Map(tracks.map(track=>[track.MainId,track])), seen=new Set();
-    for(let id=t.FirstTrack;id;) {
-      const track=byTrack.get(id);
-      clipCheck(track && !seen.has(id) && track.BankId===t.BankId,"トラックの所属を確認できません。");
-      seen.add(id);id=track.TrackNextIndex;
-    }
-    clipCheck(seen.size===tracks.length,"別のタイムラインのトラックを含んでいます。");
     const hasLabels=rows("SELECT name FROM sqlite_master WHERE type='table' AND name='TimeLineLabel'").length;
     const labels=hasLabels ? rows("SELECT * FROM TimeLineLabel") : [];
+    const groups=clipTimelineTracks(timelines,tracks,labels),results=[];
+    for(const n of selected){
+      const timeline=choices[n-1];
+      try{
+        const result=await decodeTimeline(timelines[n-1],groups[n-1],layers,order,timelines.length>1);
+        results.push({...result,timeline:timelines.length>1?timeline:null});
+      }catch(e){
+        if(timelines.length===1)throw e;
+        throw Error("CLIPを読み込めません。タイムライン "+n+"「"+timeline.name+"」："+e.message.replace(/^CLIPを読み込めません。/,""));
+      }
+    }
+    return results;
+  } catch(e) {
+    if(e.message.startsWith("CLIP"))throw e;
+    throw Error("タイムラインの構造を読み取れませんでした。クリスタで書き出したXDTSを選べます。");
+  } finally{db.close();}
+
+  async function decodeTimeline(t,{tracks,labels},layers,order,multi){
+    clipCheck(t.FrameRate===24 && t.StartFrame===0 && Number.isSafeInteger(t.EndFrame) && t.EndFrame>0,
+      "直接読み込みの対象は24fps・1コマ目開始のタイムラインです。");
     const labelsByTrack=new Map();
     for(const label of labels) {
-      clipCheck(seen.has(label.TrackId) && label.BankId===t.BankId,"所属を確認できないラベルがあります。");
       if(!labelsByTrack.has(label.TrackId)) labelsByTrack.set(label.TrackId,[]);
       labelsByTrack.get(label.TrackId).push(label);
     }
@@ -848,21 +917,23 @@ async function readClip(file,sql,options={}) {
       clipTrackLabels(item.frames,item.trackLabels,t.EndFrame,true,item.layer.LayerName,notes);
       item.frames.push({frame:t.EndFrame+1,data:[{id:0,values:[BLANK]}]});
     }
-    const folders=layers.filter(l=>l.AnimationFolder===1);
+    const uuids=new Set(tracks.map(tr=>tr.uuid));
+    const folders=layers.filter(l=>l.AnimationFolder===1 && (!multi || uuids.has(l.LayerUuid?.replaceAll("-","").toUpperCase())));
     const hidden=folders.filter(l=>order.get(l.MainId)?.visible===false);
     clipCheck(celLayers.size===folders.length-hidden.length,"セルを持つフォルダーをすべて確認できません。");
     clipCheck(drawing.length,"表示中のアニメーションフォルダーがありません。クリスタでシートに載せたいフォルダーを表示して保存してください。");
     drawing.sort((a,b)=>order.get(a.layer.MainId).index-order.get(b.layer.MainId).index);
     if(hidden.length)notes.push("非表示のアニメーションフォルダー"+hidden.length+"個を除外しました。");
-    if(notes.length) options.onNotice?.(notes.join(" "));
-    return {version:10,header:{scene:String(t.SceneIndexForName),cut:String(t.CutIndexForName)},timeTables:[{
-      name:t.TimeLineName,duration:t.EndFrame,timeTableHeaders:[{fieldId:0,names:drawing.map(d=>d.layer.LayerName)}],
+    return {notice:notes.join(" "),document:{version:10,header:{scene:String(t.SceneIndexForName),cut:String(t.CutIndexForName)},timeTables:[{
+      name:t.TimeLineName||"名称未設定",duration:t.EndFrame,timeTableHeaders:[{fieldId:0,names:drawing.map(d=>d.layer.LayerName)}],
       fields:[{fieldId:0,tracks:drawing.map((d,trackNo)=>({trackNo,frames:d.frames}))}]
-    }]};
-  } catch(e) {
-    if(e.message.startsWith("CLIP"))throw e;
-    throw Error("タイムラインの構造を読み取れませんでした。クリスタで書き出したXDTSを選べます。");
-  } finally{db.close();}
+    }]}};
+  }
+}
+async function readClip(file,sql,options={}){
+  const [result]=await readClipTimelines(file,sql);
+  if(result.notice)options.onNotice?.(result.notice);
+  return result.document;
 }
 
 
@@ -974,16 +1045,15 @@ async function tvLayers(bytes,body,notes) {
     tvCheck(pos+8<=body.end && ++chunks<=500000,"クリップの区切りが不正です。");
     const h=await bytes(pos,8),size=tvView(h).getUint32(4),p=pos+8;
     tvCheck(p+size<=body.end,"クリップが途中で切れています。");
-    let tag=tvTag(h),length=size,data;
-    if(tag==="ZCHK") ({tag,length,data}=await tvCompressedPrefix(bytes,p,size));
+    const tag=tvTag(h);
     if(tag==="FRAT") {
       tvCheck(size===4 && tvView(await bytes(p,4)).getUint32(0)===24000,"24fpsのカットを選んでください。");
       foundRate=true;
     } else if(tag==="LNAM") {
-      layer={name:tvText(await bytes(p,size),"windows-1252").replace(/\0+$/,""),entries:[],names:new Map()};
+      layer={name:tvText(await bytes(p,size),"windows-1252").replace(/\0+$/,""),chunks:[]};
       tvCheck(layers.length<512,"レイヤーが多すぎます。");
       layers.push(layer);
-    } else if(tag==="LNAW" || tag==="LRHD" || tag==="DBOD" || tag==="SRAW" || tag==="LEXT") {
+    } else if(tag==="LNAW" || tag==="LRHD") {
       tvCheck(layer,"レイヤーの所属が不明です。");
       if(tag==="LNAW")layer.name=tvText(await bytes(p,size)).replace(/\0+$/,"");
       if(tag==="LRHD") {
@@ -992,20 +1062,10 @@ async function tvLayers(bytes,body,notes) {
         layer.header={start:v.getUint32(4),end:v.getUint32(8),count:v.getUint32(12),
           hidden:Boolean(v.getUint32(28)&1),pre:v.getUint16(52),post:v.getUint16(44)};
       }
-      if(tag==="DBOD") {
-        tvCheck(!layer.entries.length,"画像の開始位置が不明です。");
-        layer.entries.push({kind:64});
-      }
-      if(tag==="SRAW") {
-        const v=tvView(data??await bytes(p,Math.min(size,12)));
-        const kind=v.getUint32(0);
-        tvCheck([2,5,6,64].includes(kind),"「"+layer.name+"」のフレーム形式 "+kind+" は未対応です。");
-        if(kind===6)tvCheck(length===12 && v.getUint32(8)<=1,"「"+layer.name+"」のインスタンス内のリピート指定は未対応です。");
-        layer.entries.push({kind,ref:kind===2?v.getUint32(4):null});
-      }
-      if(tag==="LEXT")layer.names=tvIni(await bytes(p,size)).get("images name")??new Map();
-    } else if(tag==="LRSH" || tag==="LRSR") {
-      tvCheck(false,"色指定用（CTG）レイヤー「"+(layer?.name??"")+"」は未対応です。");
+    } else if(["DBOD","SRAW","LEXT","ZCHK","LRSH","LRSR"].includes(tag)) {
+      tvCheck(layer,"レイヤーの所属が不明です。");
+      // Defer cel payloads until the user has chosen which visible layers to read.
+      if(!layer.header?.hidden)layer.chunks.push({tag,p,size});
     } else if(tag==="FCFG") {
       const cfg=tvIni(await bytes(p,size));
       const ver=cfg.get("info")?.get("lastchangeversion");
@@ -1018,18 +1078,36 @@ async function tvLayers(bytes,body,notes) {
     if(size%2 && pos<body.end && (await bytes(pos,1))[0]===0)pos++;
   }
   tvCheck(foundRate && foundConfig && layers.length && layers.every(l=>l.header),"クリップまたはレイヤーの記録が不足しています。");
-  return layers;
+  // Assign sheet columns from the bottom of the stack before numbering tracks.
+  return layers.reverse();
 }
 
-function tvTrack(layer,duration,trackNo,notes) {
+async function tvTrack(bytes,layer,duration,trackNo,notes) {
+  const entries=[];
+  let names=new Map();
+  for(const chunk of layer.chunks){
+    const {p,size}=chunk;
+    let tag=chunk.tag,length=size,data;
+    if(tag==="ZCHK")({tag,length,data}=await tvCompressedPrefix(bytes,p,size));
+    if(tag==="LRSH" || tag==="LRSR")tvCheck(false,"色指定用（CTG）レイヤー「"+layer.name+"」は未対応です。");
+    if(tag==="DBOD"){
+      tvCheck(!entries.length,"画像の開始位置が不明です。");
+      entries.push({kind:64});
+    }else if(tag==="SRAW"){
+      const v=tvView(data??await bytes(p,Math.min(size,12))),kind=v.getUint32(0);
+      tvCheck([2,5,6,64].includes(kind),"「"+layer.name+"」のフレーム形式 "+kind+" は未対応です。");
+      if(kind===6)tvCheck(length===12 && v.getUint32(8)<=1,"「"+layer.name+"」のインスタンス内のリピート指定は未対応です。");
+      entries.push({kind,ref:kind===2?v.getUint32(4):null});
+    }else if(tag==="LEXT")names=tvIni(await bytes(p,size)).get("images name")??new Map();
+  }
   const {start,end,count,pre,post}=layer.header;
-  const still=count===0,entries=layer.entries;
+  const still=count===0;
   tvCheck(pre<=3 && post<=3 && end>=start && entries.length===(still?1:count) &&
     (still || end-start+1===count),"「"+layer.name+"」の尺またはレイヤー動作が未対応です。");
-  const values=[],assigned=new Set(layer.names.values());
+  const values=[],assigned=new Set(names.values());
   let nextNumber=1,numbered=false;
   for(const [i,{kind,ref}] of entries.entries()) {
-    const name=layer.names.get(String(i));
+    const name=names.get(String(i));
     if(name)tvCheck(![BLANK,"SYMBOL_HYPHEN","SYMBOL_TICK_1","SYMBOL_TICK_2"].includes(name),"セル名がXDTSの予約記号と重なっています。");
     let value=name;
     if(kind===5)value=BLANK;
@@ -1044,7 +1122,6 @@ function tvTrack(layer,duration,trackNo,notes) {
     values.push(value);
   }
   if(numbered)notes.add("名前のない作画セルには列ごとに仮番号を付けました。");
-  if(layer.header.hidden)notes.add("非表示の「"+layer.name+"」も読み込みました。");
   const frames=[];
   let previous;
   for(let f=0;f<duration;f++) {
@@ -1086,12 +1163,23 @@ async function readTvpp(file,options={}) {
       messages.push("プロジェクトの音声はシートに含めていません。");
     const layers=await tvLayers(bytes,tvOnly(content,0x33871154,"タイムラインがありません。"),messages);
     const duration=1+Math.max(...layers.map(l=>l.header.end));
-    tvCheck(duration*layers.length<=2000000 && duration<=100000,"カットの尺または列数が大きすぎます。");
-    const notes=new Set(messages);
-    const tracks=layers.map((layer,i)=>tvTrack(layer,duration,i,notes));
+    const visible=layers.filter(l=>!l.header.hidden);
+    tvCheck(visible.length,"表示中のレイヤーがありません。載せたいレイヤーをTVPaintで表示して保存してください。");
+    let selected=visible;
+    if(options.chooseLayers){
+      const choices=visible.map((l,i)=>({number:i+1,name:l.name}));
+      const numbers=await options.chooseLayers(choices);
+      if(!numbers?.length)return null;
+      const ids=new Set(numbers);
+      tvCheck(ids.size===numbers.length && numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=visible.length),"レイヤーの選択が不正です。");
+      selected=visible.filter((_,i)=>ids.has(i+1));
+    }
+    tvCheck(duration*selected.length<=2000000 && duration<=100000,"カットの尺または列数が大きすぎます。");
+    const notes=new Set(messages),tracks=[];
+    for(const layer of selected)tracks.push(await tvTrack(bytes,layer,duration,tracks.length,notes));
     if(notes.size)options.onNotice?.([...notes].join(" "));
     return {version:10,timeTables:[{name:meta.get("Name")||file.name,duration,
-      timeTableHeaders:[{fieldId:0,names:layers.map(l=>l.name)}],fields:[{fieldId:0,tracks}]}]};
+      timeTableHeaders:[{fieldId:0,names:selected.map(l=>l.name)}],fields:[{fieldId:0,tracks}]}]};
   } catch(error) {
     if(error.message.startsWith("TVPaintを読み込めません。"))throw error;
     throw Error("TVPaintを読み込めません。タイムラインが途中で切れているか、未対応の保存形式です。");
@@ -1100,9 +1188,13 @@ async function readTvpp(file,options={}) {
 
 
 // Format only unambiguous cell numbers. Editing and XDTS export use the source value.
-function shortCellNumber(value){
-  const ascii=value.replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-0xfee0));
-  const match=/^\D*(\d+)\D*$/u.exec(ascii);
+function shortCellNumber(value,keyDrawing=false){
+  const ascii=value.replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0));
+  // Key drawings can have a decimal or letter suffix. Strip only a recognizable
+  // column prefix and layout tag, leaving ambiguous names such as A1_02 intact.
+  const match=keyDrawing
+    ? /^(?:[a-zａ-ｚＡ-Ｚ]+_?)?(\d+(?:\.\d+)?[a-zａ-ｚＡ-Ｚ]*)(?:_lo)?$/iu.exec(ascii)
+    : /^\D*(\d+)\D*$/u.exec(ascii);
   return match?match[1].replace(/^0+(?=\d)/,""):value;
 }
 
@@ -1207,7 +1299,9 @@ function stageDocument(p,stage){
 function stageExport(p,stage){return writeXdts(stageDocument(p,stage));}
 // Print fields belong to the project, independently of the XDTS scene/cut identity.
 function sheetHeader(project){
-  const stem=project.sheetSource||project.identity?.cut||"timesheet";
+  const base=project.sheetSource||project.identity?.cut||"timesheet";
+  const timeline=project.clipTimeline;
+  const stem=timeline?base+"_TL"+timeline.number+"_"+timeline.name.replace(/[^\p{L}\p{N}_-]/gu,"_").slice(0,48):base;
   const parts=(project.sheetSource||"").split("_");
   const [title,episode,...tail]=parts;
   const splitPart=/^[A-Za-z]$/.test(tail[0]??"") && /^(?:c(?:ut)?)?\d/i.test(tail[1]??"");
@@ -1227,6 +1321,8 @@ function validSheetStem(stem){
   return typeof stem==="string" && !!stem.trim() && !/[<>:"/\\|?*\u0000-\u001f]/.test(stem);
 }
 function validateSheetHeader(p){
+  const t=p.clipTimeline;
+  if(t!==undefined&&(!t||!Number.isSafeInteger(t.number)||t.number<1||typeof t.name!=="string"))throw Error("タイムライン情報が不正です。");
   const h=p.sheetHeader;
   if(p.sheetSource!==undefined && !validSheetStem(p.sheetSource))throw Error("元ファイル名が不正です。");
   if(h===undefined)return;
@@ -1604,14 +1700,14 @@ function printColumns(project,view){
     h?.names.forEach((v,i)=>{if(v)names.set(i,v);});
     const tracks=new Map((f?.tracks??[]).map(tr=>[tr.trackNo,new Map(tr.frames.map(r=>[r.frame,r]))]));
     for(const k of tracks.keys())if(!names.get(k))names.set(k,(drawing&&LAYER_LABELS[k])||"行"+(k+1));
-    return {label,drawing,keyDrawing:stage==="ACTION"&&drawing,shortNumbers:stage==="CELL"&&project.shortCellNumbers===true,headerCount:h?.names.length??0,cols:[...names].sort((a,b)=>a[0]-b[0]).map(([k,name])=>({track:k,name,rows:tracks.get(k),lines:stage==="CELL"?videoHoldLines(tracks.get(k),project.duration,view):null}))};
+    return {label,drawing,keyDrawing:stage==="ACTION"&&drawing,shortNumbers:drawing&&project.shortCellNumbers===true,headerCount:h?.names.length??0,cols:[...names].sort((a,b)=>a[0]-b[0]).map(([k,name])=>({track:k,name,rows:tracks.get(k),lines:stage==="CELL"?videoHoldLines(tracks.get(k),project.duration,view):null}))};
   });
 }
-const printable=(record,shortNumbers)=>{
+const printable=(record,shortNumbers,keyDrawing)=>{
   if(!record)return "";
   if(record.data.length===1){
     const v=record.data[0].values;
-    if(v.length===1)return Object.hasOwn(psdSymbols,v[0])?psdSymbols[v[0]]:(shortNumbers?shortCellNumber(v[0]):v[0]);
+    if(v.length===1)return Object.hasOwn(psdSymbols,v[0])?psdSymbols[v[0]]:(shortNumbers?shortCellNumber(v[0],keyDrawing):v[0]);
     return JSON.stringify(v);
   }
   return record.data.length?JSON.stringify(record.data.map(d=>d.values)):"［空の指示］";
@@ -1732,7 +1828,7 @@ function* renderSheetLayers(project,page,makeCanvas){
           b.fillRect(Math.round(x+w/2)-1,startY+25*(frame-from),2,25);
           continue;
         }
-        const record=c.rows?.get(frame),value=printable(record,shortNumbers);if(!value)continue;
+        const record=c.rows?.get(frame),value=printable(record,shortNumbers,keyDrawing);if(!value)continue;
         if(keyDrawing && isKeyDrawingCell(record)){
           printCircledCell(b,value,x+w/2,y,w,notes,frame+"コマ / "+label+" "+c.name);
           continue;
@@ -1827,7 +1923,7 @@ function* renderV23SheetLayers(project,page,makeCanvas,rle,guides){
         b.fillRect(Math.round((box.left+box.right)/2)-1,top,2,bottom-top);
         continue;
       }
-      const value=printable(record,shortNumbers)||'""';
+      const value=printable(record,shortNumbers,keyDrawing)||'""';
       const width=box.right-box.left,x=(box.left+box.right)/2,y=box.y;
       if(keyDrawing && isKeyDrawingCell(record)){
         printCircledCell(b,value,x,y,width,notes,frame+"コマ / "+label+" "+name);
@@ -1880,10 +1976,11 @@ function showStart(addToCut=false){
   el("switch-cut").hidden=true;
   el("back-to-sheet").hidden=!p;
   el("other-start").hidden=addingStage;
-  el("start-title").textContent=addingStage?"このカットに工程を追加":"XDTS・CLIP・TVPaintからシートを開く";
+  el("start-title").textContent=addingStage?"このカットに工程を追加":"シートを開く";
   el("start-hint").textContent=addingStage
-    ?el("sheet-info").textContent+"。追加するファイルの工程を選んでください。台詞とカメラは共通です。"
-    :"読みたいファイルの工程を選んでください。";
+    ?el("sheet-info").textContent+"（台詞・カメラは両工程で共通）"
+    :"XDTS・CLIP・TVPPをボタンにドロップするか、クリックして選択。";
+  el("import-help").open=false;
   status("");
   el("start-title").focus();
 }
@@ -1894,14 +1991,83 @@ function showSheet(){
   el("switch-cut").hidden=false;
   el("sheet-info").focus();
 }
-function openSheet(next,changed,projectName=""){
+let timelineSheets=[],activeSheet=0;
+function timelineLabel(t){return t.number+". "+t.name;}
+function openSheet(next,changed,projectName="",sheets=[]){
+  timelineSheets=sheets;
+  activeSheet=0;
+  const select=el("selected-timeline");
+  select.replaceChildren();
+  for(const [index,sheet] of sheets.entries()){
+    const option=make("option",timelineLabel(sheet.project.clipTimeline));
+    option.value=String(index);
+    select.append(option);
+  }
+  select.value="0";
+  el("timeline-switch").hidden=sheets.length<2;
   openedProjectName=projectName;
   el("psd-status").textContent="";
   update(next,changed,true);
   showSheet();
 }
-function canReplace(){return !dirty||confirm("編集中のシートを置き換えます。よろしいですか？");}
-function filename(){return (p.identity?.cut??"timesheet").replace(/[^\p{L}\p{N}_-]/gu,"_");}
+el("selected-timeline").onchange=()=>{
+  const index=Number(el("selected-timeline").value),sheet=timelineSheets[index];
+  if(!sheet||index===activeSheet)return;
+  Object.assign(timelineSheets[activeSheet],{project:p,dirty,page:pageNum});
+  activeSheet=index;
+  pageNum=sheet.page;
+  gridSelected=null;
+  update(sheet.project,sheet.dirty);
+  el("psd-status").textContent="";
+  showSheet();
+  status(sheet.notice);
+};
+function canReplace(){
+  const unsaved=dirty||timelineSheets.some((sheet,i)=>i!==activeSheet&&sheet.dirty);
+  return !unsaved||confirm("編集中のシートを置き換えます。よろしいですか？");
+}
+function chooseTimelines(choices,merge){
+  const current=merge&&choices.some(c=>c.number===p?.clipTimeline?.number)?p.clipTimeline.number:1;
+  const rows=choices.map(t=>{
+    const length=t.rate===24?formatDuration(t.duration):t.duration+"コマ（"+t.rate+"fps）";
+    return {number:t.number,text:timelineLabel(t)+" · "+length,checked:t.number===current};
+  });
+  const hint=merge?"表示中のシートに追加するタイムラインを1本選んでください。":"開きたいタイムラインを選んでください。複数選ぶと、カットごとに編集・保存できます。";
+  return chooseImportRows("タイムラインの選択",hint,rows,merge);
+}
+function chooseTvLayers(choices){
+  const rows=choices.map(({number,name})=>({number,text:number+". "+(name||"名称未設定"),checked:true}));
+  return chooseImportRows("シートに載せるレイヤー","表示中のレイヤーを下から順に並べています。不要な背景やフレームのチェックを外してください。",rows,false);
+}
+function chooseImportRows(title,hint,rows,single){
+  const dialog=el("timeline-picker"),list=el("timeline-options"),open=el("timeline-open");
+  list.replaceChildren();
+  el("timeline-title").textContent=title;
+  el("timeline-hint").textContent=hint;
+  const inputs=rows.map(row=>{
+    const input=make("input"),label=make("label");
+    input.type=single?"radio":"checkbox";
+    input.name="import-choice";
+    input.value=String(row.number);
+    input.checked=row.checked;
+    input.onchange=()=>{open.disabled=!inputs.some(box=>box.checked);};
+    label.append(input,make("span",row.text));
+    list.append(label);
+    return input;
+  });
+  open.disabled=false;
+  return new Promise(resolve=>{
+    dialog.returnValue="";
+    dialog.onclose=()=>{
+      dialog.onclose=null;
+      resolve(dialog.returnValue==="open"?inputs.filter(i=>i.checked).map(i=>Number(i.value)):[]);
+    };
+    open.onclick=()=>dialog.close("open");
+    el("timeline-cancel").onclick=()=>dialog.close();
+    dialog.showModal();
+  });
+}
+function filename(){if(p.clipTimeline)return sheetHeader(p).stem;return (p.identity?.cut??"timesheet").replace(/[^\p{L}\p{N}_-]/gu,"_");}
 function download(content,name,type="text/plain;charset=utf-8"){
   const url=URL.createObjectURL(new Blob([content],{type}));
   const a=make("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -1912,8 +2078,11 @@ function parseValues(raw,drawing){
   if(v.startsWith("["))return JSON.parse(v);
   return [v];
 }
-function display(values,shortNumbers=false){
-  if(values.length===1)return shown[values[0]]??(shortNumbers?shortCellNumber(values[0]):values[0]);
+function display(values,shortNumbers=false,keyDrawing=false){
+  if(values.length===1){
+    const value=values[0];
+    return Object.hasOwn(shown,value)?shown[value]:(shortNumbers?shortCellNumber(value,keyDrawing):value);
+  }
   return JSON.stringify(values);
 }
 const gridOrder=[sections[0],sections[3],sections[1],sections[2]];
@@ -1995,7 +2164,7 @@ function drawPaper(){
         const record=c.rows?.get(frame),d=record?.data[0];
         const locked=!!record&&(record.data.length!==1||Object.keys(record).some(k=>!["frame","data"].includes(k))||Object.keys(d??{}).some(k=>!["id","values"].includes(k)));
         const raw=record?.data.length===1?display(d.values):"";
-        const title=record?.data.length===1?display(d.values,g.key==="CELL"&&p.shortCellNumbers===true):(locked?"複数／空の指示":"");
+        const title=record?.data.length===1?display(d.values,g.drawing&&p.shortCellNumbers===true,g.key==="ACTION"):(locked?"複数／空の指示":"");
         if(g.drawing)c.blank=blankState(record,c.blank);
         const heldBlank=g.drawing && !record && c.blank;
         const cell=make("td"),b=make("button");
@@ -2037,6 +2206,7 @@ function drawSourceFiles(){
   const list=el("source-files");
   list.replaceChildren();
   const files=[["原画",p.sourceFiles?.ACTION],["動画",p.sourceFiles?.CELL],["編集用JSON",openedProjectName]];
+  if(p.clipTimeline&&timelineSheets.length<2)files.push(["タイムライン",timelineLabel(p.clipTimeline)]);
   for(const [label,name] of files){
     if(typeof name!=="string" || !name)continue;
     const row=make("div");
@@ -2045,12 +2215,14 @@ function drawSourceFiles(){
   }
   list.hidden=!list.children.length;
 }
+function formatDuration(duration){
+  const seconds=String(Math.floor(duration/24)).padStart(2,"0"),frames=String(duration%24).padStart(2,"0");
+  return duration+"コマ（"+seconds+"+"+frames+"）";
+}
 function draw(){
   drawSourceFiles();
   el("short-cell-numbers").checked=p.shortCellNumbers===true;
-  const seconds=String(Math.floor(p.duration/24)).padStart(2,"0");
-  const frames=String(p.duration%24).padStart(2,"0");
-  el("sheet-info").textContent=(p.identity?"シーン "+p.identity.scene+" / カット "+p.identity.cut:"シーン・カット番号なし")+" / "+p.duration+"コマ（"+seconds+"+"+frames+"）";
+  el("sheet-info").textContent=(p.identity?"シーン "+p.identity.scene+" / カット "+p.identity.cut:"シーン・カット番号なし")+" / "+formatDuration(p.duration);
   drawPaper();
   const root=el("sections");
   root.replaceChildren();
@@ -2087,7 +2259,7 @@ function draw(){
     for(const tr of f?.tracks??[])for(const e of [...tr.frames].sort((a,b)=>a.frame-b.frame)){
       const row=make("tr");row.dataset.frame=e.frame;
       const td=make("td"),btn=make("button",e.frame),v=e.data.length===1?e.data[0].values:null;
-      const rendered=v?display(v,key==="CELL"&&p.shortCellNumbers===true):"複数／空の指示";
+      const rendered=v?display(v,id===0&&p.shortCellNumbers===true,key==="ACTION"):"複数／空の指示";
       btn.onclick=()=>{layer.value=tr.trackNo;frame.value=e.frame;value.value=v?display(v):"";value.focus();};
       const mark=make("td");
       setSheetMark(mark,rendered,key,e);
@@ -2140,21 +2312,34 @@ for(const [stage,id] of [["ACTION","file-action"],["CELL","file-cell"]]){
     status("");
     const revision=++viewRevision,snapshot=p,merge=addingStage;
     let importNotice="";
-    const options={onNotice:message=>{importNotice=message;}};
-    let text;
-    if(/\.tvpp$/i.test(file.name))text=await readTvpp(file,options);
-    else if(/\.clip$/i.test(file.name))text=await readClip(file,await getClipSql(),options);
-    else text=await readTextFile(file);
-    if(revision!==viewRevision||p!==snapshot)return;
-    const next=stageImport(merge?snapshot:null,stage,text,{useSourceColumns:/\.clip$/i.test(file.name),sourceFileName:file.name});
+    const isClip=/\.clip$/i.test(file.name),isTvpp=/\.tvpp$/i.test(file.name);
+    let results;
+    if(isClip){
+      results=await readClipTimelines(file,await getClipSql(),choices=>
+        revision===viewRevision?chooseTimelines(choices,merge):[]);
+    }else{
+      const document=isTvpp?await readTvpp(file,{
+        onNotice:message=>{importNotice=message;},
+        chooseLayers:choices=>revision===viewRevision?chooseTvLayers(choices):[]
+      }):await readTextFile(file);
+      if(document===null)return;
+      results=[{document,notice:importNotice}];
+    }
+    if(revision!==viewRevision||p!==snapshot||!results.length)return;
+    const sheets=results.map(({document,timeline,notice})=>{
+      const project=stageImport(merge?snapshot:null,stage,document,{useSourceColumns:isClip||isTvpp,sourceFileName:file.name});
+      if(!project.sheetSource)project.sheetSource=file.name.replace(/\.(clip|xdts|tvpp)$/i,"");
+      if(timeline&&!project.clipTimeline)project.clipTimeline={number:timeline.number,name:timeline.name};
+      return {project,dirty:true,page:1,notice:STAGES[stage]+"欄へ読み込みました。"+(notice?" "+notice:"")};
+    });
     if(merge&&p.stages[stage]&&!confirm(STAGES[stage]+"欄を読み込んだ内容に置き換えますか？"))return;
     if(!merge&&!canReplace())return;
-    if(!next.sheetSource && file.name){
-      next.sheetSource=file.name.replace(/\.(clip|xdts|tvpp)$/i,"");
-    }
-    if(merge){update(next);showSheet();}
-    else openSheet(next,true);
-    status(STAGES[stage]+"欄へ読み込みました。"+(importNotice?" "+importNotice:""));
+    const first=sheets[0];
+    if(merge){
+      if(timelineSheets.length)timelineSheets[activeSheet].notice=first.notice;
+      update(first.project);showSheet();
+    }else openSheet(first.project,true,"",sheets.length>1?sheets:[]);
+    status(first.notice);
   });
 }
 for(const [stage,id] of [["ACTION","save-action"],["CELL","save-cell"]])el(id).onclick=run(()=>{
