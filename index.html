@@ -52,14 +52,14 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 </style>
 </head>
 <body><main>
-<header><div><div class="bar"><h1>シートレス</h1><span class="quiet" id="app-version">v0.1.0-beta.11</span></div><p class="quiet">タイムシートの指示を、コマ位置そのままに。</p></div><button id="switch-cut" hidden>別のカットを開く</button></header>
+<header><div><div class="bar"><h1>シートレス</h1><span class="quiet" id="app-version">v0.1.0-beta.12</span></div><p class="quiet">タイムシートの指示を、コマ位置そのままに。</p></div><button id="switch-cut" hidden>別のカットを開く</button></header>
 <p id="status" role="status"></p>
 <div id="start">
 <section class="panel" aria-labelledby="start-title">
 <h2 id="start-title" tabindex="-1">XDTS・CLIP・TVPaintからシートを開く</h2>
 <p id="start-hint" class="muted">読みたいファイルの工程を選んでください。</p>
 <p class="muted">TVPaint 11（.tvpp）は24fps・1クリップのレイヤーとセル指定を読み込みます。名前のない作画セルには仮番号が付きます。台詞メモ・カメラ軌道・マークイン／アウトを含むクリップは未対応です。</p>
-<p class="muted">CLIP直接読み込み（試作）は、24fpsで1コマ目から始まる単一タイムラインのセル指定に対応します。非表示の作画フォルダーも読み込みます。非表示の2Dカメラと欄外の文字ラベルは読み込み結果に表示します。台詞や表示中のカメラを含む場合はXDTSを選んでください。</p>
+<p class="muted">CLIP直接読み込み（試作）は、24fpsで1コマ目から始まる単一タイムラインのセル指定に対応します。保存時に表示されているアニメーションフォルダーだけをシートに載せます。親フォルダーが非表示の場合も除外します。非表示の2Dカメラと欄外の文字ラベルは読み込み結果に表示します。台詞や表示中のカメラを含む場合はXDTSを選んでください。</p>
 <div class="pickers">
 <label class="file-button" id="drop-file-action">原画として開く<small>XDTS・CLIP・TVPPをドロップ、またはクリック</small><input id="file-action" type="file" accept=".xdts,.clip,.tvpp"></label>
 <label class="file-button" id="drop-file-cell">動画として開く<small>XDTS・CLIP・TVPPをドロップ、またはクリック</small><input id="file-cell" type="file" accept=".xdts,.clip,.tvpp"></label>
@@ -549,14 +549,20 @@ function clipSpan(action,name,timeline,rate) {
     Number.isSafeInteger(end) && start<end,"クリップの範囲またはフレームレートが未対応です。");
   return {start,end};
 }
-function clipCelEvents(info,timeline,rate) {
-  if(!info.children.length)return [];
-  const param=clipChild(info,"Param");
-  clipCheck(param.attributes.Name==="ImageCelName","セル指定以外のキーフレームがあります。");
-  let frames=[0], tags=[param.attributes.Tag];
-  if(info.children.length>1) {
-    const curve=clipChild(info,"FCurve");
-    clipCheck(info.children.length===2 && curve.attributes.Type==="ImageCelName","セル指定以外のキーフレームがあります。");
+const clipVisualParams=new Set(["ImageAspectScale","ImageCenter","ImagePosition","ImageRotation","Opacity"]);
+function isClipVisualParam(node) {
+  return node.key==="Param" && clipVisualParams.has(node.attributes.Name);
+}
+function clipCelEvents(info,timeline,rate,motionStart) {
+  const entries=info.children.filter(node=>!isClipVisualParam(node));
+  if(!entries.length)return [];
+  const params=entries.filter(n=>n.key==="Param" && n.attributes.Name==="ImageCelName");
+  const curves=entries.filter(n=>n.key==="FCurve" && n.attributes.Type==="ImageCelName");
+  clipCheck(entries.length===params.length+curves.length,"セル指定以外のキーフレームがあります。");
+  clipCheck(params.length<=1 && curves.length<=1,"セル指定が重複しています。");
+  const [curve]=curves;
+  let frames=[0], tags=[params[0]?.attributes.Tag];
+  if(curve) {
     clipCheck(curve.children.length===6 && ["Value","LeftSlope","RightSlope"].every(key=>curve.children.some(c=>c.key===key)), "未対応のセル曲線です。");
     frames=clipChild(curve,"Frame").value;
     tags=clipChild(curve,"Tag").value;
@@ -565,7 +571,7 @@ function clipCelEvents(info,timeline,rate) {
       interp?.length===frames.length && interp.every(v=>v==="Constant"),"未対応のセル補間です。");
   }
   return frames.map((time,i)=>{
-    const frame=time*timeline.FrameRate/rate, tag=tags[i];
+    const frame=curve ? time*timeline.FrameRate/rate : motionStart, tag=tags[i];
     clipCheck(Number.isSafeInteger(frame) && (i===0 || time>frames[i-1]) && typeof tag==="string" &&
       (tag==="" || tag.trim() && !tag.startsWith("SYMBOL_")),"セルの指定位置または名前が未対応です。");
     return {frame,tag:tag || BLANK};
@@ -585,7 +591,7 @@ function clipStaticRanges(tree,timeline,name,notes,container=false){
   const ranges=[];
   for(const action of clipChild(tree,"General").children){
     const {time,info,blend}=clipTiming(action,timeline);
-    clipCheck(info.children.length===0,"レイヤー「"+name+"」にタイムライン指示があります。");
+    clipCheck(info.children.every(isClipVisualParam),"レイヤー「"+name+"」にタイムライン指示があります。");
     if(container)checkClipBlend(blend);
     const start=Math.max(0,time.start),end=Math.min(timeline.EndFrame,time.end);
     if(start<end)ranges.push({start,end});
@@ -610,10 +616,8 @@ function clipKeys(tree,timeline) {
     const {rate,time,motion,info,blend}=clipTiming(action,timeline);
     clipCheck(time.end-time.start===motion.end-motion.start,"再生速度が異なるクリップは未対応です。");
     checkClipBlend(blend);
-    const events=clipCelEvents(info,timeline,rate);
+    const events=clipCelEvents(info,timeline,rate,motion.start);
     const offset=time.start-motion.start;
-    // A single Param without a curve assigns the same cell throughout the clip.
-    if(info.children.length===1)events[0].frame=motion.start;
     spans.push({start:time.start,end:time.end,offset,events});
   }
   spans.sort((a,b)=>a.start-b.start);
@@ -773,6 +777,8 @@ async function readClip(file,sql,options={}) {
         clipTrackLabels([],trackLabels,t.EndFrame,false,layer.LayerName,notes);
         continue;
       }
+      // A hidden branch cannot contribute exposures, labels or parent timing windows.
+      if(order.get(layer?.MainId)?.visible===false)continue;
       const cel=clipIsCelTrack(track.TrackKind,layer,order);
       const refs=rows("SELECT Offset FROM ExternalChunk WHERE ExternalID=?",[track.mixer]);
       clipCheck(refs.length===1,"タイムラインの記録が見つかりません。");
@@ -805,11 +811,12 @@ async function readClip(file,sql,options={}) {
       clipTrackLabels(item.frames,item.trackLabels,t.EndFrame,true,item.layer.LayerName,notes);
       item.frames.push({frame:t.EndFrame+1,data:[{id:0,values:[BLANK]}]});
     }
-    clipCheck(drawing.length && celLayers.size===layers.filter(l=>l.AnimationFolder===1).length,"セルを持つフォルダーをすべて確認できません。");
+    const folders=layers.filter(l=>l.AnimationFolder===1);
+    const hidden=folders.filter(l=>order.get(l.MainId)?.visible===false);
+    clipCheck(celLayers.size===folders.length-hidden.length,"セルを持つフォルダーをすべて確認できません。");
+    clipCheck(drawing.length,"表示中のアニメーションフォルダーがありません。クリスタでシートに載せたいフォルダーを表示して保存してください。");
     drawing.sort((a,b)=>order.get(a.layer.MainId).index-order.get(b.layer.MainId).index);
-    const hidden=drawing.filter(d=>!order.get(d.layer.MainId).visible);
-    const names=items=>items.map(d=>"「"+d.layer.LayerName+"」").join("、");
-    if(hidden.length) notes.push("非表示の"+names(hidden)+"も読み込みました。");
+    if(hidden.length)notes.push("非表示のアニメーションフォルダー"+hidden.length+"個を除外しました。");
     if(notes.length) options.onNotice?.(notes.join(" "));
     return {version:10,header:{scene:String(t.SceneIndexForName),cut:String(t.CutIndexForName)},timeTables:[{
       name:t.TimeLineName,duration:t.EndFrame,timeTableHeaders:[{fieldId:0,names:drawing.map(d=>d.layer.LayerName)}],
@@ -1088,7 +1095,7 @@ function identity(doc){
   if(!doc.header)return null;
   return {scene:doc.header.scene,cut:doc.header.cut};
 }
-function stageImport(current,stage,data,{replaceShared=false}={}){
+function stageImport(current,stage,data,{replaceShared=false,useSourceColumns=false}={}){
   safeStage(stage);
   const doc=typeof data==="string"?readXdts(data):data;
   const {document,common}=separate(doc),t=first(document),id=identity(document);
@@ -1103,6 +1110,8 @@ function stageImport(current,stage,data,{replaceShared=false}={}){
     if(saved&&!equal(saved,incoming)&&!replaceShared)throw Error(sharedName[k]+"が現在のシートと異なります。何も変更していません。");
     next.common[k]=incoming;
   }
+  if(useSourceColumns)(next.useSourceColumns??={})[stage]=true;
+  else if(next.useSourceColumns)delete next.useSourceColumns[stage];
   next.stages[stage]=document;
   return next;
 }
@@ -1514,7 +1523,7 @@ function printColumns(project){
     const t=stage==="ACTION"?a:c,drawing=id===0;
     const h=t.timeTableHeaders.find(x=>x.fieldId===id),f=t.fields?.find(x=>x.fieldId===id);
     const custom=drawing&&h?.names.some((name,i)=>name&&name!==LAYER_LABELS[i]);
-    const defaults=drawing?[...LAYER_LABELS]:[label];
+    const defaults=drawing?(project.useSourceColumns?.[stage]?[]:[...LAYER_LABELS]):[label];
     const names=new Map(defaults.map((v,i)=>[i,custom&&i>=h.names.length?"":v]));
     h?.names.forEach((v,i)=>{if(v)names.set(i,v);});
     const tracks=new Map((f?.tracks??[]).map(tr=>[tr.trackNo,new Map(tr.frames.map(r=>[r.frame,r]))]));
@@ -1799,7 +1808,8 @@ function gridColumns(){
   return gridOrder.map(([key,name,id])=>{
     const t=key==="CELL"?c:a,drawing=id===0;
     const h=t.timeTableHeaders.find(x=>x.fieldId===id), f=t.fields?.find(x=>x.fieldId===id);
-    const tracks=new Map((drawing?[...LAYER_LABELS]:[name]).map((v,i)=>[i,v]));
+    const defaults=drawing?(p.useSourceColumns?.[key]?[]:[...LAYER_LABELS]):[name];
+    const tracks=new Map(defaults.map((v,i)=>[i,v]));
     h?.names.forEach((v,i)=>{if(v)tracks.set(i,v);});
     for(const tr of f?.tracks??[])if(!tracks.has(tr.trackNo))tracks.set(tr.trackNo,"行 "+(tr.trackNo+1));
     const frames=new Map((f?.tracks??[]).map(tr=>[tr.trackNo,new Map(tr.frames.map(r=>[r.frame,r]))]));
@@ -1994,7 +2004,7 @@ for(const [stage,id] of [["ACTION","file-action"],["CELL","file-cell"]]){
     else if(/\.clip$/i.test(file.name))text=await readClip(file,await getClipSql(),options);
     else text=await readTextFile(file);
     if(revision!==viewRevision||p!==snapshot)return;
-    const next=stageImport(merge?snapshot:null,stage,text);
+    const next=stageImport(merge?snapshot:null,stage,text,{useSourceColumns:/\.clip$/i.test(file.name)});
     if(merge&&p.stages[stage]&&!confirm(STAGES[stage]+"欄を読み込んだ内容に置き換えますか？"))return;
     if(!merge&&!canReplace())return;
     if(!next.sheetSource && file.name){
