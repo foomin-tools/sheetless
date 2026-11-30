@@ -30,6 +30,10 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #other-start details:first-child{border:0}#other-start .file-button{font-weight:400}
 #status:not(:empty),#psd-status:not(:empty){margin:12px 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--tint);overflow-wrap:anywhere}
 #status.bad{border-color:#ac342f;background:#fff0ed;color:#8f241f}
+#source-files{margin:0 0 8px;padding-left:12px;border-left:4px solid var(--accent)}
+#source-files div{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+#source-files dt{color:var(--muted);font-size:.86rem}
+#source-files dd{margin:0;font-size:clamp(1.15rem,2.5vw,1.6rem);font-weight:700;line-height:1.35;min-width:0;overflow-wrap:anywhere}
 #workspace{margin-top:18px}.sheet-actions{margin:12px 0 18px}.save-group{padding:12px 0 4px;margin-bottom:14px}.save-group button{font-size:.91rem}
 #paper-grid{display:flex;gap:12px;overflow:auto;max-height:62vh;align-items:flex-start;margin-top:8px}
 table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}td:last-child{overflow-wrap:anywhere}
@@ -40,6 +44,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 .paper-block tbody tr:nth-child(6n) :is(th,td){border-bottom-color:#768d85}.paper-block col.shared{width:6em}
 .paper-block tbody tr.cut-end > :is(th,td){border-bottom:6px solid #666}
 .paper-block td button{display:block;border:0;border-radius:0;background:transparent;width:100%;min-width:1.65em;min-height:1.7em;padding:1px 3px;font-size:.85rem;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.paper-block td.video-hold-line{position:relative}.video-hold-line::after{content:"";position:absolute;top:-1px;bottom:0;left:50%;width:1.5px;transform:translateX(-50%);background:currentColor;pointer-events:none}
 .key-drawing-cell{display:inline-block;min-width:1.45em;max-width:100%;height:1.45em;line-height:1.28em;padding:0 .2em;border:1px solid currentColor;border-radius:50%;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .paper-block td button:hover,.paper-block button:focus-visible,.paper-block button[aria-pressed=true]{background:#c8e6d9}
 .symbol-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px 18px;margin:10px 0 6px;padding:10px 12px;background:#f2f6f4;border-radius:6px}
@@ -53,7 +58,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 </style>
 </head>
 <body><main>
-<header><div><div class="bar"><h1>シートレス</h1><span class="quiet" id="app-version">v0.1.0-beta.13</span></div><p class="quiet">タイムシートの指示を、コマ位置そのままに。</p></div><button id="switch-cut" hidden>別のカットを開く</button></header>
+<header><div><div class="bar"><h1>シートレス</h1><span class="quiet" id="app-version">v0.1.0-beta.14</span></div><p class="quiet">タイムシートの指示を、コマ位置そのままに。</p></div><button id="switch-cut" hidden>別のカットを開く</button></header>
 <p id="status" role="status"></p>
 <div id="start">
 <section class="panel" aria-labelledby="start-title">
@@ -77,6 +82,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 </div></div>
 
 <div id="workspace" hidden>
+<dl id="source-files" aria-label="読み込んだファイル" hidden></dl>
 <h2 id="sheet-info" tabindex="-1"></h2>
 <div class="bar sheet-actions"><button id="add-stage">このカットに工程を追加</button><button class="primary" id="psd-page">PSDプレビュー</button><button id="jpeg-page">JPEGプレビュー</button></div>
 <p class="quiet" id="print-column-guide"><strong>v2.3用紙の列数</strong>　原画・動画それぞれ7列までは通常幅、8〜14列は右端から必要なマスだけ半幅になります。どちらかが15列以上になると書き出しは停止します。用紙設定で「無地」を選んでください。</p>
@@ -91,6 +97,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 <p class="quiet">マスを選び、セル番号や記号を入力して「反映」を押します。</p>
 <dl class="symbol-guide" id="sheet-symbols" aria-label="タイムシートの記号">
 <div><dt>×　カラコマ（空セル）</dt><dd>セルを表示しない区間の先頭に1つ入れます。次にセルを出すコマに、そのセル番号を入れます。</dd></div>
+<div><dt>縦線　動画の継続</dt><dd>同じ動画セルやカラコマが3コマ以上続くと、2コマ目から縦線でつなぎます。</dd></div>
 <div><dt>空欄・−　継続</dt><dd>空欄は新しい指示がないコマです。直前のセルやカラコマが続きます。継続を明記するには「−」を入れます。</dd></div>
 <div><dt>丸囲みのセル番号　原画</dt><dd>原画欄ではセル名全体を丸で囲みます。動画欄は丸を付けずに記載します。</dd></div>
 <div><dt>○　通常の中割り</dt><dd>原画欄の中割りを入れたいコマに記入します。○1つを中割り1枚として数えます。</dd></div>
@@ -532,6 +539,10 @@ function clipTree(bytes) {
     let value=null;
     if(type==="Double") value=view.getFloat64(data,true);
     if(type==="Byte") value=view.getUint8(data);
+    if(type==="Byte[]" && key==="ReviseConstant"){
+      clipCheck(data+4<=attrs && u32(data)===attrs-data-4,"セル曲線の補助フラグが不正です。");
+      value=bytes.subarray(data+4,attrs);
+    }
     if(type==="Double[]" || type==="String[]") {
       const length=u32(data), stride=type==="Double[]"?8:4;
       clipCheck(data+4+length*stride===attrs,"キーの値が不正です。");
@@ -563,8 +574,10 @@ const clipVisualParams=new Set(["ImageAspectScale","ImageCenter","ImagePosition"
 function isClipVisualParam(node) {
   return node.key==="Param" && clipVisualParams.has(node.attributes.Name);
 }
+const clipDrawingTransforms=new Set(["ImageAspectScale","ImageCenter","ImagePosition","ImageRotation"]);
 function clipCelEvents(info,timeline,rate,motionStart) {
-  const entries=info.children.filter(node=>!isClipVisualParam(node));
+  const entries=info.children.filter(node=>!isClipVisualParam(node) &&
+    !(node.key==="FCurve" && clipDrawingTransforms.has(node.attributes.Type)));
   if(!entries.length)return [];
   const params=entries.filter(n=>n.key==="Param" && n.attributes.Name==="ImageCelName");
   const curves=entries.filter(n=>n.key==="FCurve" && n.attributes.Type==="ImageCelName");
@@ -573,12 +586,18 @@ function clipCelEvents(info,timeline,rate,motionStart) {
   const [curve]=curves;
   let frames=[0], tags=[params[0]?.attributes.Tag];
   if(curve) {
-    clipCheck(curve.children.length===6 && ["Value","LeftSlope","RightSlope"].every(key=>curve.children.some(c=>c.key===key)), "未対応のセル曲線です。");
+    const flags=curve.children.filter(node=>node.key==="ReviseConstant");
+    clipCheck(flags.length<=1 && curve.children.length===6+flags.length && ["Value","LeftSlope","RightSlope"].every(key=>curve.children.some(c=>c.key===key)), "未対応のセル曲線です。");
     frames=clipChild(curve,"Frame").value;
     tags=clipChild(curve,"Tag").value;
     const interp=clipChild(curve,"Interp").value;
     clipCheck(Array.isArray(frames) && frames.length && frames.length===tags?.length &&
       interp?.length===frames.length && interp.every(v=>v==="Constant"),"未対応のセル補間です。");
+    if(flags.length){
+      const flag=flags[0];
+      clipCheck(flag.children.length===0 && flag.value instanceof Uint8Array && flag.value.length===frames.length &&
+        flag.value.every(v=>v===0 || v===1),"セル曲線の補助フラグが不正です。");
+    }
   }
   return frames.map((time,i)=>{
     const frame=curve ? time*timeline.FrameRate/rate : motionStart, tag=tags[i];
@@ -725,7 +744,8 @@ function clipIsCelTrack(kind,layer,order) {
   return false;
 }
 function clipTrackLabels(frames,labels,duration,cel,name,notes) {
-  const used=new Set(frames.map(row=>row.frame));
+  const exposures=new Map(frames.map(row=>[row.frame,row.data[0]?.values[0]]));
+  const marked=new Set();
   for(const label of labels) {
     const frame=label.LabelFrame+1;
     clipCheck(Number.isSafeInteger(frame) && frame>=1 && frame<=duration && !label.LabelLength,
@@ -736,8 +756,15 @@ function clipTrackLabels(frames,labels,duration,cel,name,notes) {
     }
     clipCheck(cel && [1,2].includes(label.LabelType) && !label.LabelName,
       "「"+name+"」"+frame+"コマのラベル形式は未対応です。");
-    clipCheck(!used.has(frame),"「"+name+"」"+frame+"コマで複数の指示が重なっています。");
-    used.add(frame);
+    const existing=exposures.get(frame);
+    clipCheck(!marked.has(frame) && (!exposures.has(frame) || (existing && !existing.startsWith("SYMBOL_"))),
+      "「"+name+"」"+frame+"コマで複数の指示が重なっています。");
+    marked.add(frame);
+    if(exposures.has(frame)){
+      const symbol=label.LabelType===1?"○":"●";
+      notes.push("「"+name+"」"+frame+"コマ：セル「"+existing+"」と「"+symbol+"」が重なっているため、セル「"+existing+"」を採用しました。");
+      continue;
+    }
     frames.push({frame,data:[{id:0,values:["SYMBOL_TICK_"+label.LabelType]}]});
   }
   frames.sort((a,b)=>a.frame-b.frame);
@@ -1079,6 +1106,36 @@ function shortCellNumber(value){
   return match?match[1].replace(/^0+(?=\d)/,""):value;
 }
 
+// Mark only the visible part of a hold, but measure its length across the whole cut.
+function videoHoldLines(rows,duration,view){
+  const lines=new Set();
+  if(!rows?.size)return lines;
+  let start=0,held="";
+  const instructions=new Set();
+  function finish(end){
+    if(!held || end-start+1<3)return;
+    for(let f=Math.max(view.start,start+1);f<=Math.min(view.end,end);f++){
+      if(!instructions.has(f))lines.add(f);
+    }
+  }
+  for(const [frame,row] of [...rows].sort((a,b)=>a[0]-b[0])){
+    if(frame>duration)break;
+    const data=row.data[0];
+    const value=row.data.length===1 && data.values.length===1?data.values[0]:"";
+    if([CONTINUE,"SYMBOL_TICK_1","SYMBOL_TICK_2"].includes(value)){
+      instructions.add(frame);
+      continue;
+    }
+    if(Object.keys(row).length>2 || (data && Object.keys(data).length>2))instructions.add(frame);
+    if(value===held)continue;
+    finish(frame-1);
+    start=frame;
+    held=value;
+  }
+  finish(duration);
+  return lines;
+}
+
 const LAYER_LABELS="ABCDEFG";
 const STAGES=Object.freeze({ACTION:"原画",CELL:"動画"});
 const sharedIds=[3,5], sharedName={3:"台詞",5:"カメラ"};
@@ -1112,7 +1169,7 @@ function identity(doc){
   if(!doc.header)return null;
   return {scene:doc.header.scene,cut:doc.header.cut};
 }
-function stageImport(current,stage,data,{replaceShared=false,useSourceColumns=false}={}){
+function stageImport(current,stage,data,{replaceShared=false,useSourceColumns=false,sourceFileName}={}){
   safeStage(stage);
   const doc=typeof data==="string"?readXdts(data):data;
   const {document,common}=separate(doc),t=first(document),id=identity(document);
@@ -1129,6 +1186,8 @@ function stageImport(current,stage,data,{replaceShared=false,useSourceColumns=fa
   }
   if(useSourceColumns)(next.useSourceColumns??={})[stage]=true;
   else if(next.useSourceColumns)delete next.useSourceColumns[stage];
+  if(sourceFileName)(next.sourceFiles??={})[stage]=sourceFileName;
+  else if(next.sourceFiles)delete next.sourceFiles[stage];
   next.stages[stage]=document;
   return next;
 }
@@ -1534,7 +1593,7 @@ function applyV23PageGuides(image,page,guides){
 const PAGE_W=1754,PAGE_H=2480;
 const psdSymbols={[BLANK]:"×",[CONTINUE]:"−",SYMBOL_TICK_1:"○",SYMBOL_TICK_2:"●"};
 const psdGroups=[["ACTION","原画",0],["ACTION","台詞",3],["CELL","動画",0],["ACTION","カメラ",5]];
-function printColumns(project){
+function printColumns(project,view){
   const a=stageDocument(project,"ACTION").timeTables[0],c=stageDocument(project,"CELL").timeTables[0];
   return psdGroups.map(([stage,label,id])=>{
     const t=stage==="ACTION"?a:c,drawing=id===0;
@@ -1545,7 +1604,7 @@ function printColumns(project){
     h?.names.forEach((v,i)=>{if(v)names.set(i,v);});
     const tracks=new Map((f?.tracks??[]).map(tr=>[tr.trackNo,new Map(tr.frames.map(r=>[r.frame,r]))]));
     for(const k of tracks.keys())if(!names.get(k))names.set(k,(drawing&&LAYER_LABELS[k])||"行"+(k+1));
-    return {label,drawing,keyDrawing:stage==="ACTION"&&drawing,shortNumbers:stage==="CELL"&&project.shortCellNumbers===true,headerCount:h?.names.length??0,cols:[...names].sort((a,b)=>a[0]-b[0]).map(([k,name])=>({track:k,name,rows:tracks.get(k)}))};
+    return {label,drawing,keyDrawing:stage==="ACTION"&&drawing,shortNumbers:stage==="CELL"&&project.shortCellNumbers===true,headerCount:h?.names.length??0,cols:[...names].sort((a,b)=>a[0]-b[0]).map(([k,name])=>({track:k,name,rows:tracks.get(k),lines:stage==="CELL"?videoHoldLines(tracks.get(k),project.duration,view):null}))};
   });
 }
 const printable=(record,shortNumbers)=>{
@@ -1630,7 +1689,7 @@ function psdWrap(ctx,s,width){
 }
 function* renderSheetLayers(project,page,makeCanvas){
   const view=sheetPage(project.duration,page);
-  const groups=printColumns(project),layer=psdLayers(makeCanvas),{a,b}=layer, notes=[];
+  const groups=printColumns(project,view),layer=psdLayers(makeCanvas),{a,b}=layer, notes=[];
   printTitle(a,b,project,view);
   const bh=72*25, startY=284, width=810, gap=26;
   for(const [index,{from,to}] of view.blocks.entries()){
@@ -1669,6 +1728,10 @@ function* renderSheetLayers(project,page,makeCanvas){
       const y=startY+25*(frame-from+.5);
       psdFont(a,16);a.fillText(String(frame),x0+numberW/2,y);
       for(const {x,w,c,label,keyDrawing,shortNumbers} of all){
+        if(c.lines?.has(frame)){
+          b.fillRect(Math.round(x+w/2)-1,startY+25*(frame-from),2,25);
+          continue;
+        }
         const record=c.rows?.get(frame),value=printable(record,shortNumbers);if(!value)continue;
         if(keyDrawing && isKeyDrawingCell(record)){
           printCircledCell(b,value,x+w/2,y,w,notes,frame+"コマ / "+label+" "+c.name);
@@ -1728,7 +1791,7 @@ function printV23ColumnHeaders(paper,ink,groups,layout){
 // The bottom PSD layer is the flattened master artwork; timing marks are
 // independent raster pixels. The source master is never modified.
 function* renderV23SheetLayers(project,page,makeCanvas,rle,guides){
-  const view=sheetPage(project.duration,page),groups=printColumns(project);
+  const view=sheetPage(project.duration,page),groups=printColumns(project,view);
   const layout=v23DrawingLayout(groups[0].headerCount,groups[2].headerCount);
   const layer=psdLayers(makeCanvas),{a,b}=layer,notes=[];
   const image=a.createImageData(PAGE_W,PAGE_H);
@@ -1751,12 +1814,18 @@ function* renderV23SheetLayers(project,page,makeCanvas,rle,guides){
   header(h.frames,1110,125,80);
   header(h.artist,1358,125,225);
   for(let frame=view.start;frame<=view.end;frame++){
-    for(const [g,{label,cols,keyDrawing,shortNumbers}] of groups.entries())for(const {track,name,rows} of cols){
-      const record=rows?.get(frame);
-      if(!record)continue;
+    for(const [g,{label,cols,keyDrawing,shortNumbers}] of groups.entries())for(const {track,name,rows,lines} of cols){
+      const record=rows?.get(frame),line=lines?.has(frame);
+      if(!record && !line)continue;
       const box=v23CellBox(view,frame,g,track,layout);
       if(!box){
         throw Error(frame+"コマの"+label+"「"+name+"」はv2.3用紙の列に収まりません。無地レイアウトで書き出してください。");
+      }
+      if(line){
+        const row=(frame-view.start)%72;
+        const top=Math.round(v23RowBoundary(row)),bottom=Math.round(v23RowBoundary(row+1));
+        b.fillRect(Math.round((box.left+box.right)/2)-1,top,2,bottom-top);
+        continue;
       }
       const value=printable(record,shortNumbers)||'""';
       const width=box.right-box.left,x=(box.left+box.right)/2,y=box.y;
@@ -1799,7 +1868,7 @@ const actions={"×":BLANK,"○":"SYMBOL_TICK_1","●":"SYMBOL_TICK_2","−":CONT
 const shown=Object.fromEntries(Object.entries(actions).map(([k,v])=>[v,k]));
 const sections=[["ACTION","原画",0],["CELL","動画",0],["camera","カメラ",5],["dialogue","台詞",3]];
 let p=null,dirty=false,pageNum=1,gridSelected=null;
-let addingStage=false,viewRevision=0;
+let addingStage=false,viewRevision=0,openedProjectName="";
 const status=(msg,bad=false)=>{el("status").textContent=msg;el("status").classList.toggle("bad",bad);};
 function run(fn){return async(...args)=>{try{await fn(...args);}catch(e){status(e.message,true);}};}
 function update(next,changed=true,resetPage=false){p=next;dirty=changed;if(resetPage){pageNum=1;gridSelected=null;}draw();}
@@ -1825,7 +1894,8 @@ function showSheet(){
   el("switch-cut").hidden=false;
   el("sheet-info").focus();
 }
-function openSheet(next,changed){
+function openSheet(next,changed,projectName=""){
+  openedProjectName=projectName;
   el("psd-status").textContent="";
   update(next,changed,true);
   showSheet();
@@ -1847,7 +1917,7 @@ function display(values,shortNumbers=false){
   return JSON.stringify(values);
 }
 const gridOrder=[sections[0],sections[3],sections[1],sections[2]];
-function gridColumns(){
+function gridColumns(view){
   const a=stageDocument(p,"ACTION").timeTables[0],c=stageDocument(p,"CELL").timeTables[0];
   return gridOrder.map(([key,name,id])=>{
     const t=key==="CELL"?c:a,drawing=id===0;
@@ -1857,7 +1927,7 @@ function gridColumns(){
     h?.names.forEach((v,i)=>{if(v)tracks.set(i,v);});
     for(const tr of f?.tracks??[])if(!tracks.has(tr.trackNo))tracks.set(tr.trackNo,"行 "+(tr.trackNo+1));
     const frames=new Map((f?.tracks??[]).map(tr=>[tr.trackNo,new Map(tr.frames.map(r=>[r.frame,r]))]));
-    return {key,name,drawing,tracks:[...tracks].sort((a,b)=>a[0]-b[0]).map(([track,label])=>({track,label,rows:frames.get(track)}))};
+    return {key,name,drawing,tracks:[...tracks].sort((a,b)=>a[0]-b[0]).map(([track,label])=>({track,label,rows:frames.get(track),lines:key==="CELL"?videoHoldLines(frames.get(track),p.duration,view):null}))};
   });
 }
 function showGridEditor(target){
@@ -1895,7 +1965,7 @@ function drawPaper(){
   el("page-number").value=String(view.page);el("page-number").max=view.total;
   const root=el("paper-grid"),scrollX=root.scrollLeft,scrollY=root.scrollTop;
   root.replaceChildren();
-  const groups=gridColumns();
+  const groups=gridColumns(view);
   for(const g of groups)if(g.drawing)for(const c of g.tracks){
     c.blank=false;
     const prior=[...(c.rows?.values()??[])].filter(r=>r.frame<view.start).sort((a,b)=>a.frame-b.frame);
@@ -1929,9 +1999,11 @@ function drawPaper(){
         if(g.drawing)c.blank=blankState(record,c.blank);
         const heldBlank=g.drawing && !record && c.blank;
         const cell=make("td"),b=make("button");
-        setSheetMark(b,title,g.key,record);
+        const line=c.lines?.has(frame);
+        if(line)cell.className="video-hold-line";
+        else setSheetMark(b,title,g.key,record);
         b.id="grid-"+g.key+"-"+c.track+"-"+frame;
-        b.title=heldBlank?"カラコマの続き":title;
+        b.title=heldBlank?"カラコマの続き":line?(title||"動画セルの続き"):title;
         b.setAttribute("aria-label",g.name+(c.label!==g.name?" "+c.label:"")+" "+frame+"コマ"+(b.title?" "+b.title:""));
         const target={key:g.key,name:g.name,drawing:g.drawing,label:c.label,track:c.track,frame,text:raw,locked,button:b};
         if(gridSelected?.key===g.key&&gridSelected.track===c.track&&gridSelected.frame===frame)selected=target;
@@ -1961,9 +2033,24 @@ function changeGrid(remove){
     el("grid-feedback").textContent=remove?"削除しました。":"反映しました。";
   }catch(e){el("grid-feedback").textContent=e.message;}
 }
+function drawSourceFiles(){
+  const list=el("source-files");
+  list.replaceChildren();
+  const files=[["原画",p.sourceFiles?.ACTION],["動画",p.sourceFiles?.CELL],["編集用JSON",openedProjectName]];
+  for(const [label,name] of files){
+    if(typeof name!=="string" || !name)continue;
+    const row=make("div");
+    row.append(make("dt",label),make("dd",name));
+    list.append(row);
+  }
+  list.hidden=!list.children.length;
+}
 function draw(){
+  drawSourceFiles();
   el("short-cell-numbers").checked=p.shortCellNumbers===true;
-  el("sheet-info").textContent=(p.identity?"シーン "+p.identity.scene+" / カット "+p.identity.cut:"シーン・カット番号なし")+" / "+p.duration+"コマ";
+  const seconds=String(Math.floor(p.duration/24)).padStart(2,"0");
+  const frames=String(p.duration%24).padStart(2,"0");
+  el("sheet-info").textContent=(p.identity?"シーン "+p.identity.scene+" / カット "+p.identity.cut:"シーン・カット番号なし")+" / "+p.duration+"コマ（"+seconds+"+"+frames+"）";
   drawPaper();
   const root=el("sections");
   root.replaceChildren();
@@ -2059,7 +2146,7 @@ for(const [stage,id] of [["ACTION","file-action"],["CELL","file-cell"]]){
     else if(/\.clip$/i.test(file.name))text=await readClip(file,await getClipSql(),options);
     else text=await readTextFile(file);
     if(revision!==viewRevision||p!==snapshot)return;
-    const next=stageImport(merge?snapshot:null,stage,text,{useSourceColumns:/\.clip$/i.test(file.name)});
+    const next=stageImport(merge?snapshot:null,stage,text,{useSourceColumns:/\.clip$/i.test(file.name),sourceFileName:file.name});
     if(merge&&p.stages[stage]&&!confirm(STAGES[stage]+"欄を読み込んだ内容に置き換えますか？"))return;
     if(!merge&&!canReplace())return;
     if(!next.sheetSource && file.name){
@@ -2077,7 +2164,7 @@ for(const [stage,id] of [["ACTION","save-action"],["CELL","save-cell"]])el(id).o
 bindFileImport("project-file",async file=>{
   const revision=++viewRevision;
   const next=readStageProject(await readTextFile(file));
-  if(revision===viewRevision&&canReplace()){openSheet(next,false);status("編集用シートを開きました。");}
+  if(revision===viewRevision&&canReplace()){openSheet(next,false,file.name);status("編集用シートを開きました。");}
 });
 el("json").onclick=run(()=>{download(JSON.stringify(p,null,2)+"\n",filename()+".json");dirty=false;status("4欄の編集用JSONを書き出しました。");});
 el("page-prev").onclick=run(()=>movePage(pageNum-1));
