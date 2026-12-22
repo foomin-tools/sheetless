@@ -4,9 +4,9 @@
 
 シートレスは、アニメ制作の1カット分のセル指定をタイムシートに転写するブラウザアプリです。CLIP STUDIO PAINTのタイムライン（`.clip`）、TVPaint 11のプロジェクト（`.tvpp`）、東映アニメーションデジタルタイムシート形式（`.xdts`）を読み込み、原画・台詞・動画・カメラの指示を確認して、記入済みのPSDやJPEGを書き出せます。シート上で編集した指示は、工程別のXDTSにも保存できます。
 
-制作：**foomin** ／ v0.1.0-beta.15 ／ 動作確認環境：Windows・Google Chrome
+制作：**foomin** ／ v0.1.0-beta.15.1 ／ 動作確認環境：Windows・Google Chrome
 
-**[ブラウザでシートレスを開く](https://foomin-tools.github.io/sheetless/)**　｜　[β版のダウンロード・更新内容](https://github.com/foomin-tools/sheetless/releases/tag/v0.1.0-beta.15)
+**[ブラウザでシートレスを開く](https://foomin-tools.github.io/sheetless/)**　｜　[β版のダウンロード・更新内容](https://github.com/foomin-tools/sheetless/releases/tag/v0.1.0-beta.15.1)
 
 ## アプリを開く
 

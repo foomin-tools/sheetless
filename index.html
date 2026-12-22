@@ -70,7 +70,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:5px 8px;
 </style>
 </head>
 <body><main>
-<header><div><div class="bar"><h1>シートレス</h1><span class="quiet" id="app-version">v0.1.0-beta.15</span></div><p class="quiet">タイムシートの指示を、コマ位置そのままに。</p></div><button id="switch-cut" hidden>別のカットを開く</button></header>
+<header><div><div class="bar"><h1>シートレス</h1><span class="quiet" id="app-version">v0.1.0-beta.15.1</span></div><p class="quiet">タイムシートの指示を、コマ位置そのままに。</p></div><button id="switch-cut" hidden>別のカットを開く</button></header>
 <p id="status" role="status"></p>
 <div id="start">
 <section class="panel" aria-labelledby="start-title">
@@ -431,6 +431,11 @@ const obj = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const int = (x,min,max=Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(x) && x>=min && x<=max;
 function distinct(set, key, at) {check(!set.has(key), at, "番号が重複しています"); set.add(key);}
 function list(value, at) {check(Array.isArray(value),at,"配列ではありません"); return value;}
+function isNullCell(row){
+  if(!obj(row)||!Array.isArray(row.data)||row.data.length!==1)return false;
+  const d=row.data[0];
+  return obj(d)&&d.id===0&&Array.isArray(d.values)&&d.values.length===1&&d.values[0]===BLANK;
+}
 function convert(input, offset, min) {
   const root = clone(input);
   check(obj(root),"XDTS","オブジェクトではありません");
@@ -465,16 +470,23 @@ function convert(input, offset, min) {
         check(obj(track)&&int(track.trackNo,0),s,"レイヤー番号が不正です");
         distinct(ts,track.trackNo,s);
         const xs=new Set();
-        list(track.frames,s+".frames").forEach((row,l)=>{
+        const frames=list(track.frames,s+".frames");
+        // On import only, a shortened cut can retain its original end marker.
+        // Preserve the usual sentinel at duration and validate everything else.
+        const tail=frames.at(-1);
+        if(min===0 && f.fieldId===0 && isNullCell(tail) && int(tail.frame,t.duration+1)){
+          frames.pop();
+        }
+        frames.forEach((row,l)=>{
           const u=s+".frames["+l+"]";
-          const endBlank=obj(row)&&f.fieldId===0&&row.frame===t.duration+min&&Array.isArray(row.data)&&row.data.length===1&&row.data[0]?.id===0&&Array.isArray(row.data[0].values)&&row.data[0].values.length===1&&row.data[0].values[0]===BLANK;
+          const endBlank=f.fieldId===0&&isNullCell(row)&&row.frame===t.duration+min;
           check(obj(row)&&(int(row.frame,min,t.duration-1+min)||endBlank),u,"コマ番号がシートの範囲外です");
           distinct(xs,row.frame,u);
           const data=list(row.data,u+".data");
           data.forEach((d,m)=>{
             const v=u+".data["+m+"]";
             check(obj(d)&&d.id===0,v,"未対応の指示IDです。元ファイルは変更していません");
-            const n=f.fieldId===0?1:f.fieldId===3?2:root.version===5?1:7;
+            const n=f.fieldId===0?1:f.fieldId===3?2:7;
             const a=list(d.values,v+".values");
             check(a.length>=1&&a.length<=n&&a.every(x=>typeof x==="string"),v,"指示の値を確認してください");
           });
